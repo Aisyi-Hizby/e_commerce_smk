@@ -26,6 +26,7 @@ class CartController extends GetxController {
   // TUJUAN: State reaktif daftar seluruh sepatu di keranjang belanja.
   // MENGAPA .obs: Agar setiap penambahan, pengurangan, atau penghapusan item langsung merender ulang UI keranjang dan badge di AppBar.
   final items = <CartItemModel>[].obs;
+  final selectedItemIds = <String>{}.obs;
 
   final currencyFormatter = NumberFormat.currency(
     locale: 'id_ID',
@@ -48,6 +49,7 @@ class CartController extends GetxController {
       final savedItems = ds.getCartItems();
       if (savedItems.isNotEmpty) {
         items.assignAll(savedItems);
+        selectedItemIds.assignAll(savedItems.map((item) => item.id));
         return;
       }
     }
@@ -94,6 +96,7 @@ class CartController extends GetxController {
       ),
     ];
     items.assignAll(defaultItems);
+    selectedItemIds.assignAll(defaultItems.map((item) => item.id));
     for (final item in defaultItems) {
       _dataSource?.saveCartItem(item);
     }
@@ -102,14 +105,23 @@ class CartController extends GetxController {
   // Total jumlah pasang sepatu di keranjang
   int get totalItemCount => items.fold(0, (sum, item) => sum + item.quantity);
 
-  // Subtotal total belanja (sebelum pajak dan ongkir)
-  int get subtotal => items.fold(0, (sum, item) => sum + item.subtotal);
+  List<CartItemModel> get selectedItems =>
+      items.where((item) => selectedItemIds.contains(item.id)).toList();
+
+  bool get isAllSelected =>
+      items.isNotEmpty && selectedItemIds.length == items.length;
+
+  int get selectedItemCount =>
+      selectedItems.fold(0, (sum, item) => sum + item.quantity);
+
+  // Subtotal item yang dipilih untuk checkout
+  int get subtotal => selectedItems.fold(0, (sum, item) => sum + item.subtotal);
 
   // Pajak PPN 11%
   int get tax => (subtotal * 0.11).round();
 
   // Biaya kirim standar
-  int get shippingFee => items.isEmpty ? 0 : 25000;
+  int get shippingFee => selectedItems.isEmpty ? 0 : 25000;
 
   // Total pembayaran akhir
   int get totalAmount => items.isEmpty ? 0 : subtotal + tax + shippingFee;
@@ -143,6 +155,7 @@ class CartController extends GetxController {
       );
       items.add(savedItem);
     }
+    selectedItemIds.add(cartItemId);
 
     // Simpan permanen ke Hive Box
     await _dataSource?.saveCartItem(savedItem);
@@ -205,6 +218,7 @@ class CartController extends GetxController {
   }) async {
     final removedItem = items.firstWhereOrNull((item) => item.id == cartItemId);
     items.removeWhere((item) => item.id == cartItemId);
+    selectedItemIds.remove(cartItemId);
     await _dataSource?.removeCartItem(cartItemId);
 
     if (removedItem != null &&
@@ -232,7 +246,33 @@ class CartController extends GetxController {
   /// Kosongkan seluruh keranjang belanja (Async)
   Future<void> clearCartAsync() async {
     items.clear();
+    selectedItemIds.clear();
     await _dataSource?.clearCart();
+  }
+
+  void toggleSelectItem(String cartItemId) {
+    if (selectedItemIds.contains(cartItemId)) {
+      selectedItemIds.remove(cartItemId);
+    } else {
+      selectedItemIds.add(cartItemId);
+    }
+  }
+
+  void toggleSelectAll(bool? selectAll) {
+    if (selectAll == true) {
+      selectedItemIds.assignAll(items.map((item) => item.id));
+    } else {
+      selectedItemIds.clear();
+    }
+  }
+
+  Future<void> removeSelectedItemsAsync() async {
+    final idsToRemove = selectedItemIds.toList();
+    for (final id in idsToRemove) {
+      await _dataSource?.removeCartItem(id);
+    }
+    items.removeWhere((item) => idsToRemove.contains(item.id));
+    selectedItemIds.clear();
   }
 
   void clearCart() {

@@ -151,8 +151,9 @@ class CheckoutController extends GetxController {
   // Getter Finansial Rincian Biaya
   int get subtotal => cart.subtotal;
   int get tax => cart.tax;
-  int get courierFee =>
-      cart.items.isEmpty ? 0 : courierOptions[selectedCourierIndex.value].cost;
+  int get courierFee => cart.selectedItems.isEmpty
+      ? 0
+      : courierOptions[selectedCourierIndex.value].cost;
   int get promoDiscount => 0; // Dapat diperluas dengan kupon diskon
   int get grandTotal => subtotal + tax + courierFee - promoDiscount;
 
@@ -181,7 +182,10 @@ class CheckoutController extends GetxController {
         }
       }
 
-      final orderItems = cart.items.map((cartItem) {
+      final itemsToCheckout = cart.selectedItems.isNotEmpty
+          ? cart.selectedItems
+          : cart.items;
+      final orderItems = itemsToCheckout.map((cartItem) {
         return OrderItemModel(
           productId: cartItem.product.id,
           name: cartItem.product.name,
@@ -224,7 +228,11 @@ class CheckoutController extends GetxController {
       final db = firestore ?? FirebaseFirestore.instance;
       await db.collection('orders').doc(orderId).set(order.toMap());
 
-      await cart.clearCartAsync();
+      if (cart.selectedItems.isNotEmpty) {
+        await cart.removeSelectedItemsAsync();
+      } else {
+        await cart.clearCartAsync();
+      }
       return true;
     } catch (error) {
       if (!Get.testMode && Get.overlayContext != null) {

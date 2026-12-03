@@ -282,7 +282,7 @@ class CheckoutView extends GetView<CheckoutController> {
                       ),
                       const SizedBox(height: 12),
                       _buildPriceRow(
-                        'Total Harga Barang (${controller.cart.totalItemCount} item)',
+                        'Total Harga Barang (${controller.cart.selectedItemCount} item)',
                         controller.formattedSubtotal,
                         isDark,
                       ),

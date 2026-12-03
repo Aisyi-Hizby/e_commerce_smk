@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 import 'package:e_commerce/app/core/services/auth_service.dart';
 import 'package:e_commerce/app/core/theme/app_colors.dart';
 import 'package:e_commerce/app/data/local/storage_service.dart';
+import 'package:e_commerce/app/data/models/product_model.dart';
 import 'package:e_commerce/app/modules/home/controllers/home_controller.dart';
 import 'package:e_commerce/app/modules/home/views/components/product_card.dart';
 import 'package:e_commerce/app/modules/home/views/components/promo_banner.dart';
@@ -234,6 +235,8 @@ class HomeView extends GetView<HomeController> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: TextField(
+                        controller: controller.searchController,
+                        onChanged: controller.onSearchChanged,
                         decoration: InputDecoration(
                           hintText: 'Cari Air Jordan, Ultraboost, 550...',
                           hintStyle: TextStyle(
@@ -243,13 +246,21 @@ class HomeView extends GetView<HomeController> {
                                 : AppColors.lightTextMuted,
                           ),
                           border: InputBorder.none,
+                          suffixIcon: Obx(
+                            () => controller.searchQuery.value.isEmpty
+                                ? const SizedBox.shrink()
+                                : IconButton(
+                                    icon: const Icon(Icons.close_rounded),
+                                    onPressed: controller.clearSearch,
+                                  ),
+                          ),
                         ),
                       ),
                     ),
                     IconButton(
                       icon: const Icon(Icons.tune_rounded, size: 20),
                       color: AppColors.primary,
-                      onPressed: () {},
+                      onPressed: () => _showFilterSortBottomSheet(context),
                     ),
                   ],
                 ),
@@ -463,7 +474,8 @@ class HomeView extends GetView<HomeController> {
                         // Sesi 03: Navigasi berargumen ke Detail Produk via Model
                         onTap: () => controller.openDetail(product),
                         // Sesi 03: Quick Add to Cart via CartController
-                        onAddToCart: () => controller.addToCart(product),
+                        onAddToCart: () =>
+                            _showQuickSizeBottomSheet(context, product),
                         // Sesi 03: Toggle Favorite
                         onToggleFavorite: () =>
                             controller.toggleFavorite(product.id),
@@ -518,6 +530,232 @@ class HomeView extends GetView<HomeController> {
           }
         },
       ),
+    );
+  }
+
+  void _showFilterSortBottomSheet(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    Get.bottomSheet(
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkSurfaceCard : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          child: Obx(() {
+            final currentSort = controller.sortBy.value;
+            final currentCategory = controller.selectedCategory.value;
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Filter & Urutkan',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Urutkan Berdasarkan',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _buildSortChip('Paling Relevan', 'default', currentSort),
+                    _buildSortChip('Harga Terendah', 'price_low', currentSort),
+                    _buildSortChip(
+                      'Harga Tertinggi',
+                      'price_high',
+                      currentSort,
+                    ),
+                    _buildSortChip('Rating Tertinggi', 'rating', currentSort),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Kategori Sepatu',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: controller.categories.map((category) {
+                    final selected = currentCategory == category;
+                    return ChoiceChip(
+                      label: Text(category),
+                      selected: selected,
+                      onSelected: (_) => controller.changeCategory(category),
+                      selectedColor: AppColors.primary,
+                      labelStyle: TextStyle(
+                        color: selected ? Colors.white : null,
+                        fontWeight: selected
+                            ? FontWeight.bold
+                            : FontWeight.normal,
+                      ),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () {
+                          controller.resetFilters();
+                          Get.back();
+                        },
+                        child: const Text('Reset'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        onPressed: () => Get.back(),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primary,
+                          foregroundColor: Colors.white,
+                        ),
+                        child: const Text('Terapkan Filter'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            );
+          }),
+        ),
+      ),
+      isScrollControlled: true,
+    );
+  }
+
+  Widget _buildSortChip(String label, String value, String currentSort) {
+    final selected = currentSort == value;
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      onSelected: (_) => controller.setSortBy(value),
+      selectedColor: AppColors.primary,
+      labelStyle: TextStyle(
+        color: selected ? Colors.white : null,
+        fontWeight: selected ? FontWeight.bold : FontWeight.normal,
+      ),
+    );
+  }
+
+  void _showQuickSizeBottomSheet(BuildContext context, ProductModel product) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final sizes = ['39', '40', '41', '42', '43', '44'];
+    final selectedSize = '42'.obs;
+    final quantity = 1.obs;
+
+    Get.bottomSheet(
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+        decoration: BoxDecoration(
+          color: isDark ? AppColors.darkSurfaceCard : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                product.name,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Text(
+                'Pilih Ukuran Sepatu (EU)',
+                style: TextStyle(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 10),
+              Obx(
+                () => Wrap(
+                  spacing: 8,
+                  children: sizes.map((size) {
+                    final selected = selectedSize.value == size;
+                    return ChoiceChip(
+                      label: Text(size),
+                      selected: selected,
+                      onSelected: (_) => selectedSize.value = size,
+                      selectedColor: AppColors.primary,
+                      labelStyle: TextStyle(
+                        color: selected ? Colors.white : null,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Jumlah',
+                    style: TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                  Obx(
+                    () => Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.remove_circle_outline),
+                          onPressed: () {
+                            if (quantity.value > 1) quantity.value--;
+                          },
+                        ),
+                        Text(
+                          '${quantity.value}',
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(Icons.add_circle_outline),
+                          onPressed: () => quantity.value++,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    Get.back();
+                    controller.cartController.addItem(
+                      product,
+                      quantity: quantity.value,
+                      size: selectedSize.value,
+                    );
+                  },
+                  icon: const Icon(Icons.shopping_bag_outlined),
+                  label: const Text('Tambahkan ke Keranjang'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      isScrollControlled: true,
     );
   }
 

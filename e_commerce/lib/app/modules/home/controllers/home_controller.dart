@@ -25,6 +25,11 @@ class HomeController extends GetxController {
   // HUBUNGAN KE TAMPILAN: Ikon favorit di ProductCard berubah antara Icons.favorite dan Icons.favorite_border.
   final favoriteIds = <String>{}.obs;
 
+  // Sesi 11: State pencarian dan pengurutan katalog
+  final searchQuery = ''.obs;
+  final sortBy = 'default'.obs;
+  late final TextEditingController searchController;
+
   // TUJUAN: Menandai apakah sedang berlangsung request data ke server API.
   // MENGAPA .obs: Untuk mengontrol rendering antara Shimmer Loading dan katalog produk asli.
   // HUBUNGAN KE TAMPILAN: Jika true, tampilkan ProductGridShimmer; jika false, tampilkan GridView produk.
@@ -128,12 +133,24 @@ class HomeController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    searchController = TextEditingController();
+    debounce(
+      searchQuery,
+      (_) => products.refresh(),
+      time: const Duration(milliseconds: 300),
+    );
     // Sesi 07: Sinkronisasi data favorit dari database offline Hive CE
     favoriteIds.assignAll(_productRepository.getWishlist().map((e) => e.id));
     // Isi awal dengan data lokal agar UI langsung tampil cepat
     products.assignAll(_initialFallbackProducts);
     // Sesi 05 & 07: Fetch katalog terbaru (dengan fallback offline caching)
     fetchProducts();
+  }
+
+  @override
+  void onClose() {
+    searchController.dispose();
+    super.onClose();
   }
 
   /// Mengambil data katalog produk dari REST API dengan Result sealed class
@@ -174,21 +191,65 @@ class HomeController extends GetxController {
 
   // Daftar produk yang difilter sesuai kategori aktif
   List<ProductModel> get filteredProducts {
-    if (selectedCategory.value == 'Semua') {
-      return products;
+    List<ProductModel> result = List.from(products);
+
+    if (selectedCategory.value != 'Semua') {
+      result = result
+          .where(
+            (item) =>
+                item.category.toLowerCase() ==
+                selectedCategory.value.toLowerCase(),
+          )
+          .toList();
     }
-    return products
-        .where(
-          (item) =>
-              item.category.toLowerCase() ==
-              selectedCategory.value.toLowerCase(),
-        )
-        .toList();
+
+    final query = searchQuery.value.trim().toLowerCase();
+    if (query.isNotEmpty) {
+      result = result
+          .where(
+            (item) =>
+                item.name.toLowerCase().contains(query) ||
+                item.description.toLowerCase().contains(query),
+          )
+          .toList();
+    }
+
+    switch (sortBy.value) {
+      case 'price_low':
+        result.sort((a, b) => a.price.compareTo(b.price));
+        break;
+      case 'price_high':
+        result.sort((a, b) => b.price.compareTo(a.price));
+        break;
+      case 'rating':
+        result.sort((a, b) => b.rating.compareTo(a.rating));
+        break;
+      case 'default':
+      default:
+        break;
+    }
+
+    return result;
   }
 
   // Ubah kategori filter
   void changeCategory(String category) {
     selectedCategory.value = category;
+  }
+
+  void onSearchChanged(String value) => searchQuery.value = value;
+
+  void clearSearch() {
+    searchController.clear();
+    searchQuery.value = '';
+  }
+
+  void setSortBy(String sortOption) => sortBy.value = sortOption;
+
+  void resetFilters() {
+    selectedCategory.value = 'Semua';
+    clearSearch();
+    sortBy.value = 'default';
   }
 
   // Tambah item ke keranjang belanja (Memanggil ViewModel CartController)
