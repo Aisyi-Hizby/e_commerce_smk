@@ -56,6 +56,34 @@ class WishlistController extends GetxController {
 
   int get cartCount => cartController.totalItemCount;
 
+  void confirmClearWishlist() {
+    if (wishlist.isEmpty) return;
+
+    Get.defaultDialog(
+      title: 'Hapus semua wishlist?',
+      middleText: 'Semua produk favorit akan dihapus. Tindakan ini tidak bisa dibatalkan.',
+      textConfirm: 'Hapus Semua',
+      textCancel: 'Batal',
+      confirmTextColor: Colors.white,
+      buttonColor: const Color(0xFFDC2626),
+      onConfirm: () async {
+        await clearWishlist();
+        Get.back();
+      },
+    );
+  }
+
+  Future<void> clearWishlist() async {
+    if (wishlist.isEmpty) return;
+
+    await _productRepository.clearWishlist();
+    wishlist.clear();
+
+    if (Get.isRegistered<HomeController>()) {
+      homeController.favoriteIds.clear();
+    }
+  }
+
   /// Hapus produk dari wishlist secara offline persisten ke database Hive CE
   // PEMICU: Tombol ikon tong sampah (Delete) pada kartu produk di WishlistView diklik.
   // ALUR: Menghapus produk dari Hive via repository, memuat ulang wishlist, sinkronkan favoriteIds di HomeController, tampilkan snackbar feedback.

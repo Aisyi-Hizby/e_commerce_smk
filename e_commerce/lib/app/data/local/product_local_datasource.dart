@@ -16,6 +16,9 @@ abstract class ProductLocalDataSource {
   /// Menghapus item dari wishlist favorit
   Future<void> removeFromWishlist(String productId);
 
+  /// Menghapus seluruh item dari wishlist
+  Future<void> clearWishlist();
+
   /// Mengambil seluruh item wishlist yang tersimpan
   List<ProductModel> getWishlist();
 
@@ -67,6 +70,11 @@ class ProductLocalDataSourceImpl implements ProductLocalDataSource {
   @override
   Future<void> removeFromWishlist(String productId) async {
     await _wishlistBox.delete(productId);
+  }
+
+  @override
+  Future<void> clearWishlist() async {
+    await _wishlistBox.clear();
   }
 
   // PEMICU: Dipanggil saat WishlistController menginisialisasi daftar produk favorit.

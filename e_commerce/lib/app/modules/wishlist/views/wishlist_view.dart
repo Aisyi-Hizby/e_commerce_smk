@@ -32,6 +32,16 @@ class WishlistView extends GetView<WishlistController> {
           ),
         ),
         actions: [
+          Obx(() {
+            if (controller.totalCount == 0) {
+              return const SizedBox.shrink();
+            }
+            return IconButton(
+              tooltip: 'Hapus semua wishlist',
+              icon: const Icon(Icons.delete_sweep_outlined),
+              onPressed: controller.confirmClearWishlist,
+            );
+          }),
           // Navigasi ke Keranjang Belanja dengan Badge Kuantitas Reaktif (Sesi 03)
           Stack(
             alignment: Alignment.center,

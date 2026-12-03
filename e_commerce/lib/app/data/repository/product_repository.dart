@@ -16,6 +16,9 @@ abstract class ProductRepository {
   /// Menambahkan atau menghapus produk dari wishlist (Toggle)
   Future<bool> toggleWishlist(ProductModel product);
 
+  /// Menghapus seluruh item wishlist dari penyimpanan lokal
+  Future<void> clearWishlist();
+
   /// Memeriksa status favorit suatu produk
   bool isFavorite(String productId);
 }
@@ -85,6 +88,9 @@ class ProductRepositoryImpl implements ProductRepository {
       return true;
     }
   }
+
+  @override
+  Future<void> clearWishlist() => _localDataSource.clearWishlist();
 
   // PEMICU: Memeriksa apakah suatu produk sedang berstatus favorit di memori lokal.
   @override
