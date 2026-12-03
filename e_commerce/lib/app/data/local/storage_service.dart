@@ -3,7 +3,9 @@ import 'package:get/get.dart';
 import 'package:hive_ce_flutter/hive_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Service penyimpanan data lokal terpusat (Sesi 06: Local Storage & Inisialisasi Hive CE)
+import 'package:e_commerce/app/core/theme/app_colors.dart';
+
+/// Service penyimpanan data lokal terpusat (Sesi 06: Local Storage & Hive CE)
 class StorageService extends GetxService {
   static const String _themeKey = 'is_dark_mode';
 
@@ -37,6 +39,21 @@ class StorageService extends GetxService {
 
     // Perbarui mode tema secara dinamis di GetMaterialApp
     Get.changeThemeMode(themeMode);
+
+    if (!Get.testMode && Get.overlayContext != null) {
+      final modeLabel = _isDarkMode.value ? 'Gelap' : 'Terang';
+      Get.snackbar(
+        'Tema Diperbarui',
+        'Mode $modeLabel telah diaktifkan.',
+        snackPosition: SnackPosition.BOTTOM,
+        backgroundColor: AppColors.primary,
+        colorText: Colors.white,
+        margin: const EdgeInsets.all(16),
+        borderRadius: 12,
+        duration: const Duration(seconds: 2),
+        icon: const Icon(Icons.palette_outlined, color: Colors.white),
+      );
+    }
   }
 
   /// Getter SharedPreferences jika modul lain memerlukan akses key-value

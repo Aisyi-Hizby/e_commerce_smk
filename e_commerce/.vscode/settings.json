@@ -1,0 +1,6 @@
+{
+  "dart.analysisExcludedFolders": [
+    "${workspaceFolder}/build",
+    "/Users/hizby/MirrorProject/e_commerce/build"
+  ]
+}
