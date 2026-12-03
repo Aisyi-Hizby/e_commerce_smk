@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 
-import 'package:e_commerce/app/core/theme/app_colors.dart';
-import 'package:e_commerce/app/modules/home/controllers/home_controller.dart';
-import 'package:e_commerce/app/modules/home/views/components/product_card.dart';
-import 'package:e_commerce/app/modules/home/views/components/promo_banner.dart';
-import 'package:e_commerce/app/routes/app_pages.dart';
+import '../../../core/theme/app_colors.dart';
+import '../../../routes/app_pages.dart';
+import '../controllers/home_controller.dart';
+import 'components/product_card.dart';
+import 'components/promo_banner.dart';
 
 /// Halaman Utama (Katalog & Beranda KicksStore)
 /// Diperbarui di Sesi 02: Menggunakan Reaktivitas GetX (.obs & Obx)
@@ -15,6 +16,11 @@ class HomeView extends GetView<HomeController> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final currencyFormatter = NumberFormat.currency(
+      locale: 'id_ID',
+      symbol: 'Rp ',
+      decimalDigits: 0,
+    );
 
     return Scaffold(
       appBar: AppBar(
@@ -322,76 +328,8 @@ class HomeView extends GetView<HomeController> {
               }),
               const SizedBox(height: 12),
 
-              // Sesi 05: GridView Produk Katalog Dinamis & Reaktif (Obx) dengan State Loading & Error
+              // Sesi 02: GridView Produk Katalog Dinamis & Reaktif (Obx)
               Obx(() {
-                if (controller.isLoading.value && controller.products.isEmpty) {
-                  return const Center(
-                    child: Padding(
-                      padding: EdgeInsets.all(40),
-                      child: Column(
-                        children: [
-                          CircularProgressIndicator(color: AppColors.primary),
-                          SizedBox(height: 16),
-                          Text('Memuat katalog sneakers dari server...'),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
-                if (controller.errorMessage.value.isNotEmpty &&
-                    controller.products.isEmpty) {
-                  return Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        children: [
-                          const Icon(
-                            Icons.wifi_off_rounded,
-                            size: 56,
-                            color: AppColors.error,
-                          ),
-                          const SizedBox(height: 12),
-                          Text(
-                            'Gagal Memuat Produk',
-                            style: TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                              color: isDark
-                                  ? AppColors.darkTextPrimary
-                                  : AppColors.lightTextPrimary,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            controller.errorMessage.value,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              fontSize: 13,
-                              color: isDark
-                                  ? AppColors.darkTextSecondary
-                                  : AppColors.lightTextSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                          ElevatedButton.icon(
-                            onPressed: controller.fetchProducts,
-                            icon: const Icon(Icons.refresh_rounded, size: 18),
-                            label: const Text('Coba Lagi'),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: AppColors.primary,
-                              foregroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }
-
                 final items = controller.filteredProducts;
                 if (items.isEmpty) {
                   return Center(
@@ -438,7 +376,7 @@ class HomeView extends GetView<HomeController> {
                       return ProductCard(
                         title: product.name,
                         category: product.category,
-                        price: product.formattedPrice,
+                        price: currencyFormatter.format(product.price),
                         rating: product.rating,
                         imageUrl: product.imageUrl,
                         isFavorite: isFav,

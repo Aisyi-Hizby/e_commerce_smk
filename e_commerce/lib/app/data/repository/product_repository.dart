@@ -1,30 +1,52 @@
-import 'package:e_commerce/app/core/network/dio_exception.dart';
-import 'package:e_commerce/app/core/network/result.dart';
-import 'package:e_commerce/app/data/models/product_model.dart';
-import 'package:e_commerce/app/data/remote/product_remote_datasource.dart';
+import 'package:dio/dio.dart';
 
-/// Kontrak abstraksi repository data produk (Sesi 05: Clean Architecture Repository Pattern)
-abstract class ProductRepository {
-  /// Mengambil data produk dengan return type modern [Result] (Success atau Failure)
-  Future<Result<List<ProductModel>, String>> fetchProducts();
-}
+import '../../core/network/error_handler.dart';
+import '../../core/network/result.dart';
+import '../models/product_model.dart';
 
-/// Implementasi nyata ProductRepository dengan Constructor Injection
-class ProductRepositoryImpl implements ProductRepository {
-  final ProductRemoteDataSource _remoteDataSource;
+class ProductRepository {
+  final Dio _dio;
 
-  /// Constructor Injection: menerima ProductRemoteDataSource dari luar (bisa remote atau mock)
-  ProductRepositoryImpl(this._remoteDataSource);
+  ProductRepository({Dio? dio})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 10),
+              receiveTimeout: const Duration(seconds: 10),
+              headers: {'Accept': 'application/json'},
+            ),
+          );
 
-  @override
-  Future<Result<List<ProductModel>, String>> fetchProducts() async {
+  Future<Result<List<ProductModel>>> fetchProducts() async {
     try {
-      final products = await _remoteDataSource.fetchProducts();
+      final response = await _dio.get<Map<String, dynamic>>(
+        'https://dummyjson.com/products',
+      );
+      final rawProducts = response.data?['products'];
+      if (rawProducts is! List) {
+        return const Failure('Format data katalog tidak valid.');
+      }
+
+      final products = rawProducts
+          .whereType<Map>()
+          .map(
+            (item) => ProductModel(
+              id: item['id'] ?? '',
+              name: item['title']?.toString() ?? '',
+              category: item['category']?.toString() ?? 'Lainnya',
+              price: (item['price'] as num?)?.toInt() ?? 0,
+              rating: (item['rating'] as num?)?.toDouble() ?? 0,
+              reviewCount: (item['reviews'] as List?)?.length ?? 0,
+              imageUrl: item['thumbnail']?.toString() ?? '',
+              description: item['description']?.toString() ?? '',
+            ),
+          )
+          .toList();
+
       return Success(products);
-    } on NetworkFailure catch (e) {
-      return Failure(e.message);
-    } catch (e) {
-      return Failure('Gagal memuat katalog produk: ${e.toString()}');
+    } catch (error) {
+      return Failure(ErrorHandler.handle(error));
     }
   }
 }
