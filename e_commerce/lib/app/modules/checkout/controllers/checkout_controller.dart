@@ -39,12 +39,19 @@ class CheckoutController extends GetxController {
   late final TextEditingController phoneController;
   late final TextEditingController addressController;
   late final TextEditingController notesController;
+  late final TextEditingController couponCodeController;
+
+  static const promoCouponCode = 'KICKS10';
+  static const promoDiscountPercent = 10;
 
   // State reaktif pilihan kurir (0 = JNE, 1 = SiCepat, 2 = GoSend)
   final selectedCourierIndex = 0.obs;
 
   // State reaktif pilihan pembayaran (0 = COD, 1 = Virtual Account, 2 = QRIS)
   final selectedPaymentMethod = 0.obs;
+
+  final appliedCoupon = ''.obs;
+  final couponMessage = ''.obs;
 
   // Status proses transaksi checkout
   final isLoading = false.obs;
@@ -81,6 +88,7 @@ class CheckoutController extends GetxController {
     phoneController = TextEditingController();
     addressController = TextEditingController();
     notesController = TextEditingController();
+    couponCodeController = TextEditingController();
   }
 
   @override
@@ -89,6 +97,7 @@ class CheckoutController extends GetxController {
     phoneController.dispose();
     addressController.dispose();
     notesController.dispose();
+    couponCodeController.dispose();
     super.onClose();
   }
 
@@ -144,13 +153,46 @@ class CheckoutController extends GetxController {
   int get tax => cart.tax;
   int get courierFee =>
       cart.items.isEmpty ? 0 : courierOptions[selectedCourierIndex.value].cost;
-  int get promoDiscount => 0; // Dapat diperluas dengan kupon diskon
+  bool get hasAppliedCoupon => appliedCoupon.value == promoCouponCode;
+  int get promoDiscount =>
+      hasAppliedCoupon ? subtotal * promoDiscountPercent ~/ 100 : 0;
   int get grandTotal => subtotal + tax + courierFee - promoDiscount;
 
   String get formattedSubtotal => currencyFormatter.format(subtotal);
   String get formattedTax => currencyFormatter.format(tax);
   String get formattedCourierFee => currencyFormatter.format(courierFee);
+  String get formattedPromoDiscount =>
+      currencyFormatter.format(promoDiscount);
   String get formattedGrandTotal => currencyFormatter.format(grandTotal);
+
+  bool applyCoupon() {
+    final code = couponCodeController.text.trim().toUpperCase();
+    if (subtotal <= 0) {
+      appliedCoupon.value = '';
+      couponMessage.value = 'Kupon berlaku setelah ada produk di keranjang.';
+      return false;
+    }
+
+    if (code != promoCouponCode) {
+      appliedCoupon.value = '';
+      couponMessage.value = code.isEmpty
+          ? 'Masukkan kode kupon terlebih dahulu.'
+          : 'Kode kupon tidak valid.';
+      return false;
+    }
+
+    appliedCoupon.value = promoCouponCode;
+    couponCodeController.text = promoCouponCode;
+    couponMessage.value =
+        'Kupon berhasil diterapkan: diskon $promoDiscountPercent% subtotal.';
+    return true;
+  }
+
+  void removeCoupon() {
+    appliedCoupon.value = '';
+    couponCodeController.clear();
+    couponMessage.value = '';
+  }
 
   /// Eksekusi pemrosesan pesanan (Business Logic)
   Future<bool> processOrder() async {

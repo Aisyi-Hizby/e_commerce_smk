@@ -254,6 +254,84 @@ class CheckoutView extends GetView<CheckoutController> {
               ),
               const SizedBox(height: 24),
 
+              Text(
+                'Kode Kupon Promo',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: isDark
+                      ? AppColors.darkTextPrimary
+                      : AppColors.lightTextPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: controller.couponCodeController,
+                      textCapitalization: TextCapitalization.characters,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => controller.applyCoupon(),
+                      decoration: const InputDecoration(
+                        labelText: 'Masukkan kode kupon',
+                        hintText: 'Contoh: KICKS10',
+                        prefixIcon: Icon(Icons.confirmation_number_outlined),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  ElevatedButton(
+                    onPressed: () => controller.applyCoupon(),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 16,
+                      ),
+                    ),
+                    child: const Text('Terapkan'),
+                  ),
+                ],
+              ),
+              Obx(() {
+                final message = controller.couponMessage.value;
+                if (message.isEmpty) return const SizedBox.shrink();
+
+                final isApplied = controller.hasAppliedCoupon;
+                return Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        isApplied ? Icons.check_circle : Icons.error_outline,
+                        size: 18,
+                        color: isApplied ? AppColors.success : AppColors.error,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          message,
+                          style: TextStyle(
+                            color: isApplied
+                                ? AppColors.success
+                                : AppColors.error,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                      if (isApplied)
+                        TextButton(
+                          onPressed: controller.removeCoupon,
+                          child: const Text('Hapus'),
+                        ),
+                    ],
+                  ),
+                );
+              }),
+              const SizedBox(height: 24),
+
               // Ringkasan Biaya Belanja
               Obx(
                 () => Container(
@@ -298,6 +376,15 @@ class CheckoutView extends GetView<CheckoutController> {
                         controller.formattedCourierFee,
                         isDark,
                       ),
+                      if (controller.promoDiscount > 0) ...[
+                        const SizedBox(height: 6),
+                        _buildPriceRow(
+                          'Diskon Promo (${controller.appliedCoupon.value})',
+                          '- ${controller.formattedPromoDiscount}',
+                          isDark,
+                          isDiscount: true,
+                        ),
+                      ],
                       const Divider(height: 20),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
