@@ -65,6 +65,9 @@ class LoginController extends GetxController {
     if (value.length < 6) {
       return 'Kata sandi minimal 6 karakter';
     }
+    if (!RegExp(r'[0-9]').hasMatch(value)) {
+      return 'Kata sandi harus mengandung minimal 1 angka';
+    }
     return null;
   }
 
